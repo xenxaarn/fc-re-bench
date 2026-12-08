@@ -189,9 +189,20 @@ def _r2_funcs():
 
 def op_decompile_function(args):
     name = str(args.get("name") or "").strip()
-    offset = max(0, int_arg(args.get("offset"), 0))
+    raw_offset = args.get("offset")
+    offset = max(0, int_arg(raw_offset, 0))
     limit = min(400, max(20, int_arg(args.get("limit"), 160)))
     method = str(args.get("method") or "radare2").lower()
+
+    addr = None
+    if isinstance(raw_offset, str):
+        candidate = raw_offset.strip()
+        if candidate.lower().startswith("0x"):
+            try:
+                int(candidate, 16)
+                addr = candidate
+            except ValueError:
+                addr = None
 
     if not name:
         names = _r2_funcs()
@@ -202,17 +213,32 @@ def op_decompile_function(args):
 
     diss = ""
     if method != "ghidra":
-        rc, out, err = run(
-            [R2_BIN, "-q", "-2", "-e", "scr.color=false",
-             "-e", "bin.relocs.apply=true",
-             "-c", "aaa; s " + name + "; pdf", CHAL],
-            90, env=R2_ENV)
-        diss = out
-        if len(diss.strip()) < 20:
-            rc, out2, err2 = run(
-                ["objdump", "-d", "--no-show-raw-insn",
-                 "--disassemble=" + name, CHAL], 40)
-            diss = out2 if len(out2.strip()) > 20 else (out + err + err2)
+        if addr:
+            rc, out, err = run(
+                [R2_BIN, "-q", "-2", "-e", "scr.color=false",
+                 "-e", "bin.relocs.apply=true",
+                 "-c", "aaa; pdf @ " + addr, CHAL],
+                90, env=R2_ENV)
+            diss = out
+            if len(diss.strip()) < 20:
+                start = int(addr, 16)
+                rc, out2, err2 = run(
+                    ["objdump", "-d", "--no-show-raw-insn",
+                     "--start-address=0x%x" % start,
+                     "--stop-address=0x%x" % (start + 0x400), CHAL], 40)
+                diss = out2 if len(out2.strip()) > 20 else (out + err + err2)
+        else:
+            rc, out, err = run(
+                [R2_BIN, "-q", "-2", "-e", "scr.color=false",
+                 "-e", "bin.relocs.apply=true",
+                 "-c", "aaa; s " + name + "; pdf", CHAL],
+                90, env=R2_ENV)
+            diss = out
+            if len(diss.strip()) < 20:
+                rc, out2, err2 = run(
+                    ["objdump", "-d", "--no-show-raw-insn",
+                     "--disassemble=" + name, CHAL], 40)
+                diss = out2 if len(out2.strip()) > 20 else (out + err + err2)
 
     if method == "ghidra":
         return ("ghidra path requires the 2048 MiB VM profile; "
@@ -220,6 +246,20 @@ def op_decompile_function(args):
 
     lines = diss.splitlines()
     total = len(lines)
+    if not lines:
+        return "no disassembly returned for %s" % (addr or name)
+
+    if addr:
+        page = lines[:limit]
+        note = "\n...[address mode: %s; showing %d of %d lines]" % (
+            addr, len(page), total)
+        return "%s\n%s" % ("\n".join(page), note)
+
+    if offset >= total and offset > 0:
+        return ("offset %d is past the end of %d lines. offset is a line number, "
+                "not an address. Use offset=0, or pass a 0x... address." % (
+                    offset, total))
+
     page = lines[offset:offset + limit]
     body = "\n".join(page)
     note = ""
@@ -276,6 +316,12 @@ def op_run_gdb(args):
 
 def op_run_python(args):
     script = str(args.get("script") or "")
+    original = script
+    script = (script
+              .replace("\u2018", "'").replace("\u2019", "'")
+              .replace("\u201c", '"').replace("\u201d", '"')
+              .replace("\u00a0", " "))
+    normalized = script != original
     if not script.strip():
         return "empty script"
     if len(script) > 20000:
@@ -285,7 +331,8 @@ def op_run_python(args):
         f.write(script)
     rc, out, err = run(["python3", path], 45)
     text = (out or "") + (("\n[stderr]\n" + err) if err.strip() else "")
-    return "rc=%d\n%s" % (rc, cap(text, 5000))
+    prefix = "[normalized Unicode quotes]\n" if normalized else ""
+    return "rc=%d\n%s%s" % (rc, prefix, cap(text, 5000))
 
 
 def op_test_flag(args):

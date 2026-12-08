@@ -25,7 +25,7 @@ STRUCTURED_TOOLS = [
             "name": "decompile_function",
             "description": (
                 "Disassemble ONE function with radare2. "
-                "offset is a line number, not an address. "
+                "offset is a line number; a 0x... value is treated as an address. "
                 "Use offset/limit to paginate. Call with no name to list functions."
             ),
             "parameters": {
@@ -68,6 +68,7 @@ STRUCTURED_TOOLS = [
             "description": (
                 "Write and run a Python script inside /workspace. "
                 "There is no stdin (EOF); pass values explicitly. "
+                "Unicode curly quotes are normalized. "
                 "z3-solver, angr, pwntools, capstone and unicorn are installed. "
                 "Use for key recovery."
             ),
