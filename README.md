@@ -71,6 +71,7 @@ pip install -r requirements.txt
 ./scripts/build_llama.sh          # native AVX2/FMA llama-server
 
 python3 -m harness.preflight
+python3 scripts/verify_image.py   # boot + r2/pwndbg/test_flag smoke test
 ```
 
 Downloads can be backgrounded:
