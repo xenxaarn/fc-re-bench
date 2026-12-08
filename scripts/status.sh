@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 TAG=$(cat rootfs/.release-tag 2>/dev/null || echo "none")
 printf '%-40s %s\n' "rootfs release" "$TAG"
 printf '%-40s %12s\n' "rootfs chunks" \
-  "$(cat rootfs/parts/* rootfs/rootfs.ext4.tar.zst.part-* 2>/dev/null | wc -c)"
+  "$(find rootfs/parts -type f -name 'rootfs.ext4.tar.zst.part-*' -printf '%s\n' 2>/dev/null | awk '{s+=$1} END {print s+0}')"
 
 for f in mlabonne_Qwen3-1.7B-abliterated-Q4_K_M.gguf:1107408832 \
          Phi-4-mini-instruct-abliterated.Q4_K_M.gguf:2491875424 \

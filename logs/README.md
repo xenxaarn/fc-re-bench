@@ -8,10 +8,12 @@ Not committed (except this file). Each run writes:
 - `runs.csv` — one aggregate row per run:
 
 ```
-run_id, timestamp, model, family, tier, challenge, mode, solved, steps,
+run_id, timestamp, model, family, image, tier, challenge, mode, solved, steps,
 tool_calls, duplicate_calls, loop_aborted, hallucinated_addresses,
 hallucinated_commands, tool_errors, tokens_in, tokens_out, wall_time_s,
 vm_boot_s, error
 ```
+
+`image` is the rootfs release tag (`rootfs/.release-tag`) used for the run.
 
 `run_matrix.sh` also writes `llama-<model>.log` here.

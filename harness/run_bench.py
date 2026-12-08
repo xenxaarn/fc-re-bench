@@ -112,7 +112,8 @@ def preflight(alias: str, challenge_dir: Path, vm_mem: int, server_url: str = ""
         for p in problems:
             print("  - " + p, file=sys.stderr)
         raise SystemExit(2)
-    print("preflight: ok (%d MiB available, server_up=%s)" % (avail_mib, server_up))
+    print("preflight: ok (%d MiB available, server_up=%s, image=%s)" % (
+        avail_mib, server_up, config.ROOTFS_TAG))
 
 
 def main():

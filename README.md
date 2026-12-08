@@ -213,7 +213,7 @@ Every run writes `logs/runs/<run-id>.jsonl` (all events, tool args, full tool
 output) and appends one row to `logs/runs.csv`:
 
 ```
-run_id, timestamp, model, family, tier, challenge, mode, solved, steps,
+run_id, timestamp, model, family, image, tier, challenge, mode, solved, steps,
 tool_calls, duplicate_calls, loop_aborted, hallucinated_addresses,
 hallucinated_commands, tool_errors, tokens_in, tokens_out, wall_time_s,
 vm_boot_s, error
@@ -234,6 +234,9 @@ Tier 1, structured tools, one run each:
 
 Qwen3-1.7B finds `s3cret_t1` but tests the success banner instead of the
 password; the 4B model goes straight `inspect → decompile → test_flag`.
+
+These runs used `rootfs-20261208-1523`; later rows record their own `image`
+tag in `logs/runs.csv`.
 
 ## Adding challenges
 

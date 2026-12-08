@@ -383,6 +383,7 @@ def run_agent(
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "model": model_alias,
             "family": model_family,
+            "image": config.ROOTFS_TAG,
             "tier": meta.get("tier"),
             "challenge": meta.get("id"),
             "mode": mode,

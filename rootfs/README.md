@@ -15,7 +15,7 @@ Expected contents after setup:
 | `vmlinux` | symlink to the CI kernel |
 | `rootfs.ext4` | assembled Ubuntu 24.04 sandbox image |
 | `rootfs.base.ext4` | pristine reflink copy, copied per run |
-| `parts/` | downloaded release chunks |
+| `parts/` | downloaded release chunks, grouped by release tag |
 | `.release-tag` | release tag the image came from |
 
 `rootfs.ext4` is 24 GiB sparse (about 5 GiB on disk). The base copy is made with

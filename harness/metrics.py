@@ -8,8 +8,8 @@ import time
 from . import config
 
 CSV_FIELDS = [
-    "run_id", "timestamp", "model", "family", "tier", "challenge", "mode",
-    "solved", "steps", "tool_calls", "duplicate_calls", "loop_aborted",
+    "run_id", "timestamp", "model", "family", "image", "tier", "challenge",
+    "mode", "solved", "steps", "tool_calls", "duplicate_calls", "loop_aborted",
     "hallucinated_addresses", "hallucinated_commands", "tool_errors",
     "tokens_in", "tokens_out", "wall_time_s", "vm_boot_s", "error",
 ]

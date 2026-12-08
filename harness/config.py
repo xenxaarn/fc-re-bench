@@ -13,6 +13,16 @@ FIRECRACKER = ROOTFS_DIR / "firecracker"
 VMLINUX = ROOTFS_DIR / "vmlinux"
 ROOTFS_BASE = ROOTFS_DIR / "rootfs.base.ext4"
 
+
+def _rootfs_tag() -> str:
+    try:
+        return (ROOTFS_DIR / ".release-tag").read_text().strip() or "unknown"
+    except OSError:
+        return "unknown"
+
+
+ROOTFS_TAG = _rootfs_tag()
+
 # --- microVM defaults (must fit in 8 GB DDR3 alongside the LLM) ---
 VM_VCPUS = 2
 VM_MEM_MIB = 1024
