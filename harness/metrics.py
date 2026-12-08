@@ -58,6 +58,10 @@ class RunLogger:
                   flush=True)
         elif kind == "loop_abort":
             print("\n[abort] identical tool call repeated too many times", flush=True)
+        elif kind == "unknown_tool":
+            label = f.get("name") or ", ".join(f.get("names") or [])
+            print("\n[bad tool] %s (not allowed in %s mode)" % (
+                label, f.get("mode")), flush=True)
         elif kind == "llm_error":
             print("\n[error] %s" % f.get("error"), flush=True)
         elif kind == "result":

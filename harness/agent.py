@@ -175,7 +175,7 @@ def parse_json_action(text: str):
         if isinstance(fn, dict):
             name = fn.get("name") or name
             args = fn.get("arguments", args)
-        if isinstance(name, str) and name in KNOWN_TOOLS:
+        if isinstance(name, str) and name:
             return name, args
     return None
 
@@ -249,6 +249,11 @@ def run_agent(
         {"role": "user", "content": USER_PROMPT},
     ]
     tools = tools_for_mode(mode)
+    if mode == "raw-bash":
+        allowed = {"run_bash"}
+    else:
+        allowed = {"inspect_binary", "decompile_function", "run_gdb",
+                   "run_python", "test_flag"}
 
     steps = 0
     calls = 0
@@ -292,11 +297,38 @@ def run_agent(
                 parsed = parse_json_action(content) or parse_text_call(content)
                 if parsed:
                     name, args = parsed
+                    if name not in allowed:
+                        hallucinated_cmds.add(name)
+                        logger.event("unknown_tool", step=steps, name=name, mode=mode)
+                        if nudges < 2 and calls < max_steps:
+                            nudges += 1
+                            history.append({"role": "assistant", "content": content})
+                            history.append({
+                                "role": "user",
+                                "content": "Tool %r is not available in %s mode. "
+                                           "Allowed tools: %s." % (
+                                               name, mode, ", ".join(sorted(allowed))),
+                            })
+                            continue
+                        final_text = content
+                        history.append({"role": "assistant", "content": content})
+                        break
                     tool_calls = [{
                         "id": "call_%d" % steps,
                         "type": "function",
                         "function": {"name": name, "arguments": args},
                     }]
+            if tool_calls:
+                names = [((tc.get("function") or {}).get("name") or "")
+                         for tc in tool_calls]
+                bad = [n for n in names if n not in allowed]
+                if bad:
+                    for n in bad:
+                        if n:
+                            hallucinated_cmds.add(n)
+                    logger.event("unknown_tool", step=steps, names=bad, mode=mode)
+                    tool_calls = [tc for tc, n in zip(tool_calls, names)
+                                  if n in allowed]
             if not tool_calls:
                 if nudges < 2 and calls < max_steps:
                     nudges += 1

@@ -221,7 +221,8 @@ vm_boot_s, error
 ```
 
 Hallucinated addresses are `0x…` values in assistant text that never appeared
-in any tool output. Hallucinated commands are unknown or failing tools.
+in any tool output. Hallucinated commands are unique tool names that are not
+allowed in the current mode, plus tools that errored.
 
 ## Reference results (i7-4790, 8 GB)
 
@@ -242,6 +243,23 @@ Observations:
   comparisons are unreliable.
 - Qwen3-1.7B consistently tests the success banner instead of the password.
 - Every row records its `image` tag in `logs/runs.csv`.
+
+### Raw-bash A/B
+
+Tier 1, 3 runs each, same image and 6-call cap:
+
+| model | solved | tool calls | notes |
+|---|---|---|---|
+| Phi-4-mini | 0/3 | 5-6 | first emitted a fake `file` tool; after a nudge it used `run_bash`, but never ran the target with the password |
+| Qwen3.5-4B | 0/3 | 6 | stayed in `strings` and `objdump`; never ran the target |
+
+Structured tools solved tier 1 for Qwen3.5-4B in 2 of 3 runs; raw bash solved
+0 of 3. Both models saw the password in the strings output but did not take the
+final step of running the binary with it.
+
+The harness now counts unknown tool names and nudges the model with the allowed
+tool list. That turned Phi's dead-stop runs into 5-6 real `run_bash` calls, but
+it still did not test the visible password.
 
 ## Adding challenges
 
