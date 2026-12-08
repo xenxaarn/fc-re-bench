@@ -3,6 +3,10 @@
 CPU-only reverse-engineering benchmark: small (1.7B–4B) local LLMs solving
 crackmes inside an isolated Firecracker microVM with a low-noise tool harness.
 
+[![fc-re-bench architecture](docs/architecture.svg)](docs/architecture.svg)
+
+*Runtime architecture: host harness, Firecracker guest, bounded tools, and metrics. Click the diagram for the full-size SVG, or open the [interactive component map](https://gitdiagram.com/xenxaarn/fc-re-bench).*
+
 It measures, per model and challenge tier:
 
 - whether the model solves the challenge,
@@ -26,6 +30,7 @@ fc-re-bench/
 ├── scripts/           fetch/build helpers
 ├── tests/             offline agent tests
 ├── logs/              runs/*.jsonl, runs.csv, llama-*.log
+├── docs/              architecture.svg
 ├── vendor/llama.cpp/  built llama-server (native tuning)
 ├── run_llm.sh         start llama-server for one model
 ├── run_matrix.sh      run one/all models with live output
