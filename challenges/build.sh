@@ -22,7 +22,7 @@ build() {
   "$ZIG" cc -target x86_64-linux-musl -static -fno-stack-protector $opt $extra \
       -o "$dir/challenge" "$dir/src.c"
   case "$extra" in
-    *-g*) /usr/bin/objcopy --strip-debug "$dir/challenge" ;;  # drop DWARF, keep symbols
+    *-g*) objcopy --strip-debug "$dir/challenge" ;;  # drop DWARF, keep symbols
   esac
   file "$dir/challenge" | sed 's/^/   /'
 }

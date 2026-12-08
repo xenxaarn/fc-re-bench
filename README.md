@@ -276,4 +276,4 @@ The four sample challenge binaries are committed so the repo works without Zig.
 
 ## License
 
-Add a license before publishing (none included yet).
+MIT see [LICENSE](LICENSE).

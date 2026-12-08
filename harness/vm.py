@@ -306,5 +306,17 @@ class MicroVM:
 
     def cleanup(self, keep: bool = False):
         if keep:
+            # keep the serial log and config, drop the multi-GB copies
+            for path in (self.rootfs, self.workspace_img):
+                try:
+                    path.unlink()
+                except FileNotFoundError:
+                    pass
+            shutil.rmtree(self.run_dir / "staging", ignore_errors=True)
+            for name in ("firecracker.log",):
+                try:
+                    (self.run_dir / name).unlink()
+                except FileNotFoundError:
+                    pass
             return
         shutil.rmtree(self.run_dir, ignore_errors=True)

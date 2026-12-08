@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,8 +28,9 @@ def main() -> int:
     ok = True
     vm = MicroVM(chal, mem_mib=config.VM_MEM_MIB)
     try:
+        t0 = time.time()
         vm.start()
-        print("boot:   ok (%.1fs)" % 0)  # boot time is in the run log; keep output simple
+        print("boot:   ok (%.1fs)" % (time.time() - t0))
         print(vm.call("ping", timeout=40).splitlines()[0])
 
         r2 = vm.call("run_bash", {

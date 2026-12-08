@@ -17,7 +17,7 @@ from .tools import (
 
 SYSTEM_STRUCTURED = """You are a reverse-engineering agent inside an isolated Linux microVM.
 
-Target: /workspace/challenge — a small statically linked x86-64 ELF (tier {tier}).
+Target: /workspace/challenge a small statically linked x86-64 ELF (tier {tier}).
 Objective: recover the exact input that makes the target print "Correct!", then verify it with test_flag(candidate).
 
 Available tools:
@@ -44,7 +44,7 @@ If native tool calling is unavailable, reply with exactly one JSON object:
 
 SYSTEM_RAW = """You are a reverse-engineering agent inside an isolated Linux microVM.
 
-Target: /workspace/challenge — a small statically linked x86-64 ELF (tier {tier}).
+Target: /workspace/challenge a small statically linked x86-64 ELF (tier {tier}).
 Objective: recover the exact input that makes the target print "Correct!".
 
 You have exactly one tool: run_bash(cmd). Each call starts a fresh shell in /workspace.

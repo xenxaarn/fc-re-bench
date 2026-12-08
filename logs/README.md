@@ -2,10 +2,10 @@
 
 Not committed (except this file). Each run writes:
 
-- `runs/<run-id>.jsonl` — full event stream: assistant messages, every tool
+- `runs/<run-id>.jsonl` full event stream: assistant messages, every tool
   call and full tool output, nudges, loop aborts, hallucinations, result.
-- `runs/<run-id>/serial.log` — raw guest serial console.
-- `runs.csv` — one aggregate row per run:
+- `runs/<run-id>/serial.log` raw guest serial console.
+- `runs.csv` one aggregate row per run:
 
 ```
 run_id, timestamp, model, family, image, tier, challenge, mode, solved, steps,
