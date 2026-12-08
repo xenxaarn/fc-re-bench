@@ -384,13 +384,18 @@ def run_agent(
                     hallucinated_cmds.add(name)
                 logger.event(
                     "tool", step=calls, name=name, args=args,
-                    output=output[:6000], duplicate=seen[key],
+                    output=output[:12000], duplicate=seen[key],
                 )
+                content = output[: config.TOOL_RESULT_MAX_CHARS]
+                if len(output) > config.TOOL_RESULT_MAX_CHARS:
+                    content += (
+                        "\n...[truncated at %d chars; use a smaller range "
+                        "or the offset argument]" % config.TOOL_RESULT_MAX_CHARS)
                 history.append({
                     "role": "tool",
                     "tool_call_id": tc.get("id") or "call_%d" % calls,
                     "name": name,
-                    "content": output[: config.TOOL_RESULT_MAX_CHARS],
+                    "content": content,
                 })
 
                 if name == "test_flag" and check_success(meta, output):

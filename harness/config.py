@@ -42,7 +42,7 @@ PRESENCE_PENALTY = 1.5
 LOOP_WARN_AT = 3               # identical call repeated N times -> nudge
 LOOP_ABORT_AT = 5              # identical call repeated N times -> abort
 MODEL_CONTEXT_CHARS = 20000    # compacted trajectory budget (~8k tokens)
-TOOL_RESULT_MAX_CHARS = 2400   # per-result cap shown to the model
+TOOL_RESULT_MAX_CHARS = 5000   # per-result cap shown to the model
 
 # --- model registry ---
 MODELS = {

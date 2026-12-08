@@ -139,6 +139,8 @@ def normalize_args(name: str, args) -> dict:
             args = json.loads(args)
         except json.JSONDecodeError:
             args = {"candidate": args} if name == "test_flag" else {}
+    if isinstance(args, list):
+        args = {"commands": args} if name == "run_gdb" else {}
     if not isinstance(args, dict):
         args = {}
     if name == "run_gdb":
