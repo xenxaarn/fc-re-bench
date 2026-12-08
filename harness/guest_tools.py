@@ -250,6 +250,7 @@ def op_run_gdb(args):
     script = "\n".join([
         "set pagination off", "set confirm off",
         "set debuginfod enabled off",
+        "set startup-with-shell off",
         "set print elements 32", "set disassembly-flavor intel",
         *cleaned, "quit",
     ])
