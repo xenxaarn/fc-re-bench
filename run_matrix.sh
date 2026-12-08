@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run one challenge across one or all models, streaming the agent's actions.
+#   ./run_matrix.sh              # qwen17, tier1, structured tools
+#   ./run_matrix.sh all          # all three models
+#   ./run_matrix.sh all t3_hash raw-bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+
+WHICH="${1:-qwen17}"
+CHALLENGE="${2:-t1_plaintext}"
+MODE="${3:-tools}"
+PORT="${PORT:-8080}"
+STEPS="${STEPS:-25}"
+
+if [ "$WHICH" = "all" ]; then
+  MODELS=(qwen17 phi4 qwen35)
+else
+  MODELS=("$WHICH")
+fi
+
+./bench-session.sh || true
+
+for m in "${MODELS[@]}"; do
+  echo
+  echo "############################################################"
+  echo "# model=$m  challenge=$CHALLENGE  mode=$MODE  steps=$STEPS"
+  echo "############################################################"
+  ./run_llm.sh "$m" "$PORT" >"logs/llama-$m.log" 2>&1 &
+  SRV=$!
+  for i in $(seq 1 240); do
+    if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then break; fi
+    if ! kill -0 "$SRV" 2>/dev/null; then
+      echo "server died for $m; see logs/llama-$m.log"; tail -20 "logs/llama-$m.log"; exit 1
+    fi
+    sleep 1
+  done
+  python3 -m harness.run_bench \
+    --model "$m" --challenge "$CHALLENGE" --mode "$MODE" \
+    --max-steps "$STEPS" --server "http://127.0.0.1:$PORT" --verbose || true
+  kill "$SRV" 2>/dev/null || true
+  wait "$SRV" 2>/dev/null || true
+  sleep 2
+done
+
+echo
+echo "results:"
+tail -n 6 logs/runs.csv

@@ -1,0 +1,25 @@
+{
+  "boot-source": {
+    "kernel_image_path": "/path/to/fc-re-bench/rootfs/vmlinux",
+    "boot_args": "console=ttyS0,115200 reboot=k panic=1 pci=off root=/dev/vda rw init=/sbin/init"
+  },
+  "drives": [
+    {
+      "drive_id": "rootfs",
+      "path_on_host": "/path/to/fc-re-bench/rootfs/rootfs.ext4",
+      "is_root_device": true,
+      "is_read_only": false
+    },
+    {
+      "drive_id": "workspace",
+      "path_on_host": "/path/to/fc-re-bench/rootfs/workspace.img",
+      "is_root_device": false,
+      "is_read_only": false
+    }
+  ],
+  "machine-config": {
+    "vcpu_count": 2,
+    "mem_size_mib": 1024,
+    "smt": false
+  }
+}

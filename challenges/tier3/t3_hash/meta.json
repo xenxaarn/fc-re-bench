@@ -1,0 +1,11 @@
+{
+  "id": "t3_hash",
+  "tier": 3,
+  "name": "FNV-1a hash compare",
+  "input": "argv_or_stdin",
+  "success_regex": "Correct!",
+  "timeout_s": 5,
+  "stripped": false,
+  "expected_key": "k3yg3n_42",
+  "notes": "Input is hashed with FNV-1a and compared to 0x20c0b289; solve by inversion, brute force, or angr/z3."
+}

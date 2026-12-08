@@ -1,0 +1,103 @@
+"""Offline tests for the agent loop (no VM, no LLM). Run: python3 tests/test_offline.py"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import tempfile  # noqa: E402
+from harness import config  # noqa: E402
+
+# keep fake test runs out of the benchmark CSV
+_TMP = Path(tempfile.mkdtemp(prefix="fc-re-bench-tests-"))
+config.LOGS_DIR = _TMP
+config.RUNS_DIR = _TMP / "runs"
+config.RUNS_DIR.mkdir(parents=True, exist_ok=True)
+
+from harness import agent  # noqa: E402
+
+
+class FakeVM:
+    run_id = "offline-test"
+    def __init__(self):
+        self.calls = []
+    def call(self, op, args=None, timeout=0):
+        self.calls.append((op, args))
+        if op == "inspect_binary":
+            return "functions: main\nstrings: s3cret_t1"
+        if op == "test_flag":
+            ok = (args or {}).get("candidate") == "s3cret_t1"
+            return "exit=0\nstdout:\nCorrect!" if ok else "exit=1\nstdout:\nWrong password"
+        return "ok"
+
+
+class FakeClient:
+    def __init__(self, scripted):
+        self.scripted = list(scripted)
+        self.i = 0
+    def chat(self, messages, tools, max_tokens=0):
+        m = self.scripted[self.i] if self.i < len(self.scripted) else {
+            "role": "assistant", "content": "done"}
+        self.i += 1
+        return m, {"prompt_tokens": 100, "completion_tokens": 10}
+
+
+def tc(name, args, i=1):
+    return {
+        "role": "assistant", "content": "",
+        "tool_calls": [{"id": "c%d" % i, "type": "function",
+                        "function": {"name": name, "arguments": json.dumps(args)}}],
+    }
+
+
+META = {"id": "t1_plaintext", "tier": 1, "success_regex": "Correct!"}
+
+
+def test_solve():
+    vm = FakeVM()
+    rec = agent.run_agent(
+        vm, "qwen17", "test", ROOT / "challenges/tier1/t1_plaintext", META,
+        mode="tools", max_steps=10,
+        client=FakeClient([tc("inspect_binary", {}),
+                           tc("test_flag", {"candidate": "s3cret_t1"}, 2)]),
+    )
+    assert rec["solved"] == 1, rec
+    assert rec["tool_calls"] == 2, rec
+
+
+def test_loop_abort():
+    vm = FakeVM()
+    rec = agent.run_agent(
+        vm, "qwen17", "test", ROOT / "challenges/tier1/t1_plaintext", META,
+        mode="tools", max_steps=20,
+        client=FakeClient([tc("inspect_binary", {}, i) for i in range(20)]),
+    )
+    assert rec["loop_aborted"] == 1, rec
+    assert rec["tool_calls"] == 5, rec
+
+
+def test_compaction():
+    hist = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
+    for i in range(30):
+        hist.append({"role": "assistant", "content": "", "tool_calls": [{
+            "id": str(i), "type": "function",
+            "function": {"name": "inspect_binary", "arguments": "{}"}}]})
+        hist.append({"role": "tool", "tool_call_id": str(i),
+                     "name": "inspect_binary", "content": "x" * 3000})
+    comp = agent.compact_messages(hist, 6000)
+    assert sum(len(json.dumps(m)) for m in comp) <= 6500
+
+
+def test_json_fallback():
+    got = agent.parse_json_action(
+        'text ```json\n{"tool":"test_flag","arguments":{"candidate":"abc"}}\n```')
+    assert got == ("test_flag", {"candidate": "abc"}), got
+
+
+if __name__ == "__main__":
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            print("ok", name)
+    print("ALL OFFLINE TESTS PASSED")

@@ -1,0 +1,22 @@
+# large / generated artifacts (fetched by scripts/)
+rootfs/*
+!rootfs/README.md
+models/*
+!models/README.md
+vendor/
+logs/*
+!logs/README.md
+harness/guest_bundle/*
+!harness/guest_bundle/README.md
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# generic binary/archive artifacts
+*.gguf
+*.ext4
+*.tar.zst*
+*.tgz
+release-*/

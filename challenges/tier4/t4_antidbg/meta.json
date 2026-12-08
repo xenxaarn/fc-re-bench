@@ -1,0 +1,11 @@
+{
+  "id": "t4_antidbg",
+  "tier": 4,
+  "name": "anti-debug + split XOR",
+  "input": "argv_or_stdin",
+  "success_regex": "Correct!",
+  "timeout_s": 5,
+  "stripped": true,
+  "expected_key": "t4_antidbg!",
+  "notes": "PTRACE_TRACEME blocks naive gdb runs; key is part_a XOR part_b. Needs patching or static recovery."
+}
