@@ -34,6 +34,8 @@ VM_BOOT_ARGS = (
 # --- agent defaults ---
 MAX_STEPS = 25                 # max tool calls per challenge
 MAX_TOKENS_PER_TURN = 768
+THINKING_MAX_TOKENS = 1536
+ENABLE_THINKING = False
 TEMPERATURE = 0.2
 TOP_P = 0.9
 PRESENCE_PENALTY = 1.5

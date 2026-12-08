@@ -129,6 +129,8 @@ def main():
     ap.add_argument("--keep-vm", action="store_true")
     ap.add_argument("--verbose", action="store_true",
                     help="stream model turns and tool calls to the terminal")
+    ap.add_argument("--thinking", action="store_true",
+                    help="enable model thinking blocks (slower, more tokens)")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--skip-preflight", action="store_true")
@@ -158,12 +160,12 @@ def main():
         boot_s = time.time() - boot_started
         print("VM %s booted in %.1fs (mem=%d MiB)" % (vm.run_id, boot_s, args.vm_mem))
         print("serial log: %s" % vm.serial_log)
-        client = LLMClient(args.server)
+        client = LLMClient(args.server, thinking=args.thinking)
         record = run_agent(
             vm, args.model, config.MODELS[args.model]["family"],
             challenge_dir, meta, mode=args.mode,
             max_steps=args.max_steps, client=client, vm_boot_s=boot_s,
-            verbose=verbose,
+            verbose=verbose, thinking=args.thinking,
         )
         print(json.dumps(record, indent=2))
     finally:

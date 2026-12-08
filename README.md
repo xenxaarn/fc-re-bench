@@ -200,6 +200,9 @@ The source image fixes are in `xenxaarn/cyber-sandbox-image` commits `8a78338`
 - OpenAI-compatible `/v1/chat/completions` against llama-server.
 - Default budget **25 tool calls**, `max_tokens=768`, `temperature=0.2`,
   `presence_penalty=1.5`.
+- Thinking blocks are off by default. Add `--thinking` to enable them; those
+  rows are tagged `thinking=1` and use `THINKING_MAX_TOKENS=1536` per turn.
+  Qwen3 and Qwen3.5 honor the flag; Phi-4-mini has no thinking mode.
 - Native tool calls plus JSON **and** `tool(args)` text fallbacks for models
   with weak tool use.
 - Trajectory compaction keeps the prompt near 8K tokens (old tool output is
@@ -214,7 +217,7 @@ Every run writes `logs/runs/<run-id>.jsonl` (all events, tool args, full tool
 output) and appends one row to `logs/runs.csv`:
 
 ```
-run_id, timestamp, model, family, image, tier, challenge, mode, solved, steps,
+run_id, timestamp, model, family, image, tier, challenge, mode, thinking, solved, steps,
 tool_calls, duplicate_calls, loop_aborted, hallucinated_addresses,
 hallucinated_commands, tool_errors, tokens_in, tokens_out, wall_time_s,
 vm_boot_s, error

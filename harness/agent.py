@@ -86,9 +86,11 @@ def raw_bash_solved(meta: dict, cmd: str, output: str) -> bool:
 
 
 class LLMClient:
-    def __init__(self, base_url: str = "http://127.0.0.1:8080", timeout: float = 900.0):
+    def __init__(self, base_url: str = "http://127.0.0.1:8080",
+                 timeout: float = 900.0, thinking: bool = False):
         self.url = base_url.rstrip("/") + "/v1/chat/completions"
         self.timeout = timeout
+        self.thinking = thinking
         self.session = requests.Session()
 
     def chat(self, messages, tools, max_tokens: int = config.MAX_TOKENS_PER_TURN):
@@ -101,7 +103,7 @@ class LLMClient:
             "max_tokens": max_tokens,
             "presence_penalty": config.PRESENCE_PENALTY,
             "stream": False,
-            "chat_template_kwargs": {"enable_thinking": False},
+            "chat_template_kwargs": {"enable_thinking": self.thinking},
         }
         r = self.session.post(self.url, json=payload, timeout=self.timeout)
         if r.status_code == 400 and "tool" in r.text.lower():
@@ -237,8 +239,9 @@ def run_agent(
     start_time: float | None = None,
     vm_boot_s: float = 0.0,
     verbose: bool = False,
+    thinking: bool = config.ENABLE_THINKING,
 ):
-    client = client or LLMClient()
+    client = client or LLMClient(thinking=thinking)
     logger = RunLogger(vm.run_id, meta, verbose=verbose)
     started = start_time or time.time()
 
@@ -271,13 +274,16 @@ def run_agent(
 
     logger.event("start", model=model_alias, family=model_family, mode=mode,
                  challenge=meta.get("id"), tier=meta.get("tier"),
-                 max_steps=max_steps)
+                 max_steps=max_steps, thinking=thinking)
 
     try:
         while calls < max_steps:
             steps += 1
             try:
-                msg, usage = client.chat(compact_messages(history), tools)
+                turn_tokens = (config.THINKING_MAX_TOKENS if thinking
+                               else config.MAX_TOKENS_PER_TURN)
+                msg, usage = client.chat(compact_messages(history), tools,
+                                         max_tokens=turn_tokens)
             except Exception as exc:  # noqa: BLE001
                 error = "%s: %s" % (type(exc).__name__, exc)
                 logger.event("llm_error", step=steps, error=error)
@@ -288,6 +294,12 @@ def run_agent(
             content = msg.get("content") or ""
             if isinstance(content, list):
                 content = "".join(str(x.get("text", x)) for x in content)
+            reasoning = msg.get("reasoning_content") or ""
+            if isinstance(reasoning, list):
+                reasoning = "".join(str(x.get("text", x)) for x in reasoning)
+            if reasoning:
+                logger.event("thinking", step=steps,
+                             content=str(reasoning)[:4000])
             for addr in addresses_in(content):
                 if addr not in addr_corpus:
                     hallucinated_addrs.add(addr)
@@ -419,6 +431,7 @@ def run_agent(
             "tier": meta.get("tier"),
             "challenge": meta.get("id"),
             "mode": mode,
+            "thinking": int(thinking),
             "solved": int(solved),
             "steps": steps,
             "tool_calls": calls,

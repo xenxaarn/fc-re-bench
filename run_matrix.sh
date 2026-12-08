@@ -14,8 +14,11 @@ PORT="${PORT:-8080}"
 STEPS="${STEPS:-25}"
 REPEATS="${REPEATS:-1}"
 VERBOSE="${VERBOSE:-1}"
+THINKING="${THINKING:-0}"
 VFLAG=""
 [ "$VERBOSE" = "1" ] && VFLAG="--verbose"
+TFLAG=""
+[ "$THINKING" = "1" ] && TFLAG="--thinking"
 
 if [ "$WHICH" = "all" ]; then
   MODELS=(qwen17 phi4 qwen35)
@@ -28,7 +31,7 @@ fi
 for m in "${MODELS[@]}"; do
   echo
   echo "############################################################"
-  echo "# model=$m  challenge=$CHALLENGE  mode=$MODE  steps=$STEPS  repeats=$REPEATS"
+  echo "# model=$m  challenge=$CHALLENGE  mode=$MODE  steps=$STEPS  repeats=$REPEATS  thinking=$THINKING"
   echo "############################################################"
   ./run_llm.sh "$m" "$PORT" >"logs/llama-$m.log" 2>&1 &
   SRV=$!
@@ -44,7 +47,7 @@ for m in "${MODELS[@]}"; do
     echo "--- $m repeat $r/$REPEATS ---"
     python3 -m harness.run_bench \
       --model "$m" --challenge "$CHALLENGE" --mode "$MODE" \
-      --max-steps "$STEPS" --server "http://127.0.0.1:$PORT" $VFLAG || true
+      --max-steps "$STEPS" --server "http://127.0.0.1:$PORT" $VFLAG $TFLAG || true
   done
   kill "$SRV" 2>/dev/null || true
   wait "$SRV" 2>/dev/null || true

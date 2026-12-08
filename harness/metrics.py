@@ -9,9 +9,10 @@ from . import config
 
 CSV_FIELDS = [
     "run_id", "timestamp", "model", "family", "image", "tier", "challenge",
-    "mode", "solved", "steps", "tool_calls", "duplicate_calls", "loop_aborted",
-    "hallucinated_addresses", "hallucinated_commands", "tool_errors",
-    "tokens_in", "tokens_out", "wall_time_s", "vm_boot_s", "error",
+    "mode", "thinking", "solved", "steps", "tool_calls", "duplicate_calls",
+    "loop_aborted", "hallucinated_addresses", "hallucinated_commands",
+    "tool_errors", "tokens_in", "tokens_out", "wall_time_s", "vm_boot_s",
+    "error",
 ]
 
 
@@ -58,6 +59,8 @@ class RunLogger:
                   flush=True)
         elif kind == "loop_abort":
             print("\n[abort] identical tool call repeated too many times", flush=True)
+        elif kind == "thinking":
+            print("\n[thinking] " + str(f.get("content") or "")[:800], flush=True)
         elif kind == "unknown_tool":
             label = f.get("name") or ", ".join(f.get("names") or [])
             print("\n[bad tool] %s (not allowed in %s mode)" % (
