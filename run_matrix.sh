@@ -12,6 +12,10 @@ CHALLENGE="${2:-t1_plaintext}"
 MODE="${3:-tools}"
 PORT="${PORT:-8080}"
 STEPS="${STEPS:-25}"
+REPEATS="${REPEATS:-1}"
+VERBOSE="${VERBOSE:-1}"
+VFLAG=""
+[ "$VERBOSE" = "1" ] && VFLAG="--verbose"
 
 if [ "$WHICH" = "all" ]; then
   MODELS=(qwen17 phi4 qwen35)
@@ -24,7 +28,7 @@ fi
 for m in "${MODELS[@]}"; do
   echo
   echo "############################################################"
-  echo "# model=$m  challenge=$CHALLENGE  mode=$MODE  steps=$STEPS"
+  echo "# model=$m  challenge=$CHALLENGE  mode=$MODE  steps=$STEPS  repeats=$REPEATS"
   echo "############################################################"
   ./run_llm.sh "$m" "$PORT" >"logs/llama-$m.log" 2>&1 &
   SRV=$!
@@ -35,9 +39,13 @@ for m in "${MODELS[@]}"; do
     fi
     sleep 1
   done
-  python3 -m harness.run_bench \
-    --model "$m" --challenge "$CHALLENGE" --mode "$MODE" \
-    --max-steps "$STEPS" --server "http://127.0.0.1:$PORT" --verbose || true
+  for r in $(seq 1 "$REPEATS"); do
+    echo
+    echo "--- $m repeat $r/$REPEATS ---"
+    python3 -m harness.run_bench \
+      --model "$m" --challenge "$CHALLENGE" --mode "$MODE" \
+      --max-steps "$STEPS" --server "http://127.0.0.1:$PORT" $VFLAG || true
+  done
   kill "$SRV" 2>/dev/null || true
   wait "$SRV" 2>/dev/null || true
   sleep 2
@@ -45,4 +53,4 @@ done
 
 echo
 echo "results:"
-tail -n 6 logs/runs.csv
+tail -n 12 logs/runs.csv
