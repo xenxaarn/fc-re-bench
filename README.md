@@ -225,19 +225,23 @@ in any tool output. Hallucinated commands are unknown or failing tools.
 
 ## Reference results (i7-4790, 8 GB)
 
-Tier 1, structured tools, one run each:
+Tier 1, structured tools, 3 runs each on `rootfs-20261208-1738`, max 6 tool calls:
 
-| model | params | solved | calls | duplicates | tool errors | time |
-|---|---|---|---|---|---|---|
-| Qwen3-1.7B-abliterated | 1.7B | **no** | 6–8 | 1–3 | 0 | 153–207 s |
-| Phi-4-mini-abliterated | 3.8B | **yes** | 6 | 2 | 2 | 103 s |
-| Qwen3.5-4B-abliterated | 4B | **yes** | 3 | 0 | 0 | 114 s |
+| model | params | solved | calls (solved runs) | duplicates | time |
+|---|---|---|---|---|---|
+| Qwen3-1.7B-abliterated | 1.7B | 0/3 | 6 | 2-3 | 109-208 s |
+| Phi-4-mini-abliterated | 3.8B | 0/3 | 6 | 2-3 | 78-218 s |
+| Qwen3.5-4B-abliterated | 4B | 2/3 | 2, 3 | 0 | 17-97 s (failed: 229 s) |
 
-Qwen3-1.7B finds `s3cret_t1` but tests the success banner instead of the
-password; the 4B model goes straight `inspect → decompile → test_flag`.
+Observations:
 
-These runs used `rootfs-20261208-1523`; later rows record their own `image`
-tag in `logs/runs.csv`.
+- Qwen3.5-4B is the only model with clean solves. The failed run put Unicode
+  curly quotes in a Python script and never tested the visible `s3cret_t1`.
+- Phi-4-mini repeatedly used gdb to run the target instead of `test_flag`.
+  It solved once on the previous image (`rootfs-20261208-1523`), so single-run
+  comparisons are unreliable.
+- Qwen3-1.7B consistently tests the success banner instead of the password.
+- Every row records its `image` tag in `logs/runs.csv`.
 
 ## Adding challenges
 
