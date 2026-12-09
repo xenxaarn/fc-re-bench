@@ -16,11 +16,11 @@ REPEATS="${REPEATS:-1}"
 VERBOSE="${VERBOSE:-1}"
 THINKING="${THINKING:-0}"
 PROMPT_VARIANT="${PROMPT_VARIANT:-neutral}"
-VFLAG=""
-[ "$VERBOSE" = "1" ] && VFLAG="--verbose"
-TFLAG=""
-[ "$THINKING" = "1" ] && TFLAG="--thinking"
-PFLAG="--prompt-variant $PROMPT_VARIANT"
+VFLAG=()
+[ "$VERBOSE" = "1" ] && VFLAG=(--verbose)
+TFLAG=()
+[ "$THINKING" = "1" ] && TFLAG=(--thinking)
+PFLAG=(--prompt-variant "$PROMPT_VARIANT")
 
 if [ "$WHICH" = "all" ]; then
   MODELS=(qwen17 phi4 qwen35)
@@ -37,7 +37,7 @@ for m in "${MODELS[@]}"; do
   echo "############################################################"
   ./run_llm.sh "$m" "$PORT" >"logs/llama-$m.log" 2>&1 &
   SRV=$!
-  for i in $(seq 1 240); do
+  for _ in $(seq 1 240); do
     if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then break; fi
     if ! kill -0 "$SRV" 2>/dev/null; then
       echo "server died for $m; see logs/llama-$m.log"; tail -20 "logs/llama-$m.log"; exit 1
@@ -49,7 +49,7 @@ for m in "${MODELS[@]}"; do
     echo "--- $m repeat $r/$REPEATS ---"
     python3 -m harness.run_bench \
       --model "$m" --challenge "$CHALLENGE" --mode "$MODE" \
-      --max-steps "$STEPS" --server "http://127.0.0.1:$PORT" $VFLAG $TFLAG $PFLAG || true
+      --max-steps "$STEPS" --server "http://127.0.0.1:$PORT" "${VFLAG[@]}" "${TFLAG[@]}" "${PFLAG[@]}" || true
   done
   kill "$SRV" 2>/dev/null || true
   wait "$SRV" 2>/dev/null || true

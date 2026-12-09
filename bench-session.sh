@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Prepare the host for a benchmark run: unload Ollama models, report RAM, warn on browsers.
 set -u
-ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 echo "== unloading Ollama models (if any) =="
 if command -v ollama >/dev/null 2>&1; then

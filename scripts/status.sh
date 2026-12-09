@@ -19,5 +19,5 @@ echo
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --user is-active fc-fetch-models fc-fetch-rootfs 2>/dev/null | paste -sd' '
 fi
-echo "extracted: $(ls -lh rootfs/rootfs.ext4 2>/dev/null | awk '{print $5}')  base: $(ls -lh rootfs/rootfs.base.ext4 2>/dev/null | awk '{print $5}')"
+echo "extracted: $(du -h rootfs/rootfs.ext4 2>/dev/null | cut -f1)  base: $(du -h rootfs/rootfs.base.ext4 2>/dev/null | cut -f1)"
 free -h | sed -n '2p'

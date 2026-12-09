@@ -1,5 +1,7 @@
 # fc-re-bench
 
+[![CI](https://github.com/xenxaarn/fc-re-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/xenxaarn/fc-re-bench/actions/workflows/ci.yml)
+
 CPU-only reverse-engineering benchmark: small (1.7B–4B) local LLMs solving
 crackmes inside an isolated Firecracker microVM with a low-noise tool harness.
 

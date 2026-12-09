@@ -2,7 +2,7 @@
 # Resilient single-stream model fetcher (hf-mirror, resume, sha256 verify).
 # qwen17 first so a smoke test is possible quickly, then Phi + 4B in parallel.
 set -u
-cd "$(dirname "$0")/../models"
+cd "$(dirname "$0")/../models" || exit 1
 MIRROR="https://hf-mirror.com"
 DIRECT="https://huggingface.co"
 
