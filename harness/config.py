@@ -1,4 +1,5 @@
 """Central configuration for the Firecracker reverse-engineering bench."""
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -8,6 +9,20 @@ CHALLENGES_DIR = ROOT / "challenges"
 LOGS_DIR = ROOT / "logs"
 RUNS_DIR = LOGS_DIR / "runs"
 RUNS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _git_sha() -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=ROOT, text=True, stderr=subprocess.DEVNULL, timeout=2,
+        )
+        return out.strip() or "unknown"
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
+HARNESS_GIT_SHA = _git_sha()
 
 FIRECRACKER = ROOTFS_DIR / "firecracker"
 VMLINUX = ROOTFS_DIR / "vmlinux"

@@ -285,7 +285,8 @@ def run_agent(
                  challenge=meta.get("id"), tier=meta.get("tier"),
                  max_steps=max_steps, thinking=thinking,
                  prompt_variant=prompt_variant,
-                 prompt_sha=prompts.prompt_sha(system))
+                 prompt_sha=prompts.prompt_sha(system),
+                 harness_git_sha=config.HARNESS_GIT_SHA)
 
     try:
         while calls < max_steps:
@@ -451,6 +452,7 @@ def run_agent(
             "mode": mode,
             "thinking": int(thinking),
             "prompt_variant": prompt_variant,
+            "harness_git_sha": config.HARNESS_GIT_SHA,
             "solved": int(solved),
             "steps": steps,
             "tool_calls": calls,

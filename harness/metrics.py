@@ -9,8 +9,8 @@ from . import config
 
 CSV_FIELDS = [
     "run_id", "timestamp", "model", "family", "image", "tier", "challenge",
-    "mode", "thinking", "prompt_variant", "solved", "steps", "tool_calls",
-    "duplicate_calls", "loop_aborted", "hallucinated_addresses",
+    "mode", "thinking", "prompt_variant", "harness_git_sha", "solved", "steps",
+    "tool_calls", "duplicate_calls", "loop_aborted", "hallucinated_addresses",
     "hallucinated_commands", "tool_errors", "tokens_in", "tokens_out",
     "wall_time_s", "vm_boot_s", "error",
 ]

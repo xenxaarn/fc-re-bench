@@ -21,6 +21,7 @@ config.RUNS_DIR = _TMP / "runs"
 config.RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
 from harness import agent  # noqa: E402
+from harness import report  # noqa: E402
 
 
 class FakeVM:
@@ -217,6 +218,29 @@ def test_prompt_variants():
         assert "password" in text
         assert "correct!" in text
         text.format(tier=1, max_steps=8)
+
+
+def test_wilson_ci():
+    low, high = report.wilson_ci(5, 10)
+    assert abs(low - 0.2366) < 0.01
+    assert abs(high - 0.7634) < 0.01
+    assert report.wilson_ci(0, 0) == (0.0, 0.0)
+
+
+def test_report_summarize():
+    rows = [
+        {"model": "m", "tier": "1", "mode": "tools", "prompt_variant": "neutral",
+         "thinking": "0", "solved": "1", "tool_calls": "3"},
+        {"model": "m", "tier": "1", "mode": "tools", "prompt_variant": "neutral",
+         "thinking": "0", "solved": "0", "tool_calls": "4"},
+    ]
+    out = report.summarize(rows)
+    assert len(out) == 1
+    cell = out[0]
+    assert cell["n"] == 2
+    assert cell["solved"] == 1
+    assert cell["rate"] == 0.5
+    assert cell["median_calls"] == 3.5
 
 
 if __name__ == "__main__":

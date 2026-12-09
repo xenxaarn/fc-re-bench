@@ -248,7 +248,7 @@ Every run writes `logs/runs/<run-id>.jsonl` (all events, tool args, full tool
 output) and appends one row to `logs/runs.csv`:
 
 ```
-run_id, timestamp, model, family, image, tier, challenge, mode, thinking, prompt_variant, solved, steps,
+run_id, timestamp, model, family, image, tier, challenge, mode, thinking, prompt_variant, harness_git_sha, solved, steps,
 tool_calls, duplicate_calls, loop_aborted, hallucinated_addresses,
 hallucinated_commands, tool_errors, tokens_in, tokens_out, wall_time_s,
 vm_boot_s, error
@@ -295,6 +295,19 @@ final step of running the binary with it.
 The harness now counts unknown tool names and nudges the model with the allowed
 tool list. That turned Phi's dead-stop runs into 5-6 real `run_bash` calls, but
 it still did not test the visible password.
+
+## Stats
+
+`harness/report.py` groups `runs.csv` by model, tier, mode, prompt variant, and
+thinking flag. It prints n, solved, solve rate, Wilson 95% CI, and median tool
+calls:
+
+```bash
+python3 -m harness.report
+python3 -m harness.report --tier 1 --mode tools
+```
+
+`harness_git_sha` in each row records the short git revision that produced it.
 
 ## Adding challenges
 
