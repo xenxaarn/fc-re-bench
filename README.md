@@ -88,8 +88,9 @@ nohup ./scripts/fetch_models.sh > logs/fetch-models.log 2>&1 &
 ./scripts/status.sh
 ```
 
-`fetch_rootfs.sh` uses the latest `xenxaarn/cyber-sandbox-image` release. Pin it
-with `FC_ROOTFS_TAG=rootfs-YYYYMMDD-HHMM ./scripts/fetch_rootfs.sh`.
+`fetch_rootfs.sh` pins `rootfs-20261208-1738` and verifies the release tarball
+sha256. To use another release, set both `FC_ROOTFS_TAG` and
+`FC_ROOTFS_SHA256`.
 
 ## Quick start
 

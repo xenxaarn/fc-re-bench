@@ -7,6 +7,10 @@ This directory is populated by scripts; the large files are **not** committed.
 ./scripts/fetch_rootfs.sh        # rootfs.ext4 + rootfs.base.ext4
 ```
 
+The rootfs script pins `rootfs-20261208-1738` and verifies the release tarball
+sha256. To use another release, set both `FC_ROOTFS_TAG` and
+`FC_ROOTFS_SHA256`.
+
 Expected contents after setup:
 
 | file | purpose |
