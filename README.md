@@ -305,6 +305,9 @@ challenges/tierN/<id>/
 Rebuild with `./challenges/build.sh` (needs Zig). Static builds are required:
 host glibc is typically newer than the VM's Ubuntu 24.04.
 
+Tier 2 to tier 4 binaries are checked by `tests/test_offline.py` for plaintext
+key leakage in `strings` and as contiguous bytes.
+
 ## Not stored in git
 
 Fetched by the setup scripts and ignored:

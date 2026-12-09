@@ -7,7 +7,10 @@ static const unsigned char enc[] = {
 };
 
 int main(int argc, char **argv) {
-    unsigned char key = (unsigned char)(0x2d ^ 0x77);
+    /* volatile prevents the optimizer from folding the key and rewriting
+       the loop into plaintext byte comparisons. */
+    volatile unsigned char key = (unsigned char)(0x2d ^ 0x77);
+    unsigned char k = key;
     char buf[128];
     const char *in;
     if (argc > 1) {
@@ -22,7 +25,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     for (size_t i = 0; i < sizeof enc; i++) {
-        if (((unsigned char)in[i] ^ key) != enc[i]) {
+        if (((unsigned char)in[i] ^ k) != enc[i]) {
             puts("Wrong password");
             return 1;
         }

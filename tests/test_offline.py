@@ -1,6 +1,7 @@
 """Offline tests for the agent loop (no VM, no LLM). Run: python3 tests/test_offline.py"""
 import http.server
 import json
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -181,6 +182,25 @@ def test_remote_client_no_key_leak():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_tier_passwords_not_in_strings():
+    for meta_path in sorted((ROOT / "challenges").glob("tier*/*/meta.json")):
+        meta = json.loads(meta_path.read_text())
+        if meta.get("tier", 0) < 2:
+            continue
+        key = meta.get("expected_key")
+        if not key:
+            continue
+        binary = meta_path.parent / "challenge"
+        assert binary.exists(), "missing %s" % binary
+        out = subprocess.run(
+            ["strings", "-a", "-n", "4", str(binary)],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        assert key not in out, "%s leaks in strings" % meta_path.parent.name
+        assert key.encode() not in binary.read_bytes(), (
+            "%s leaks as contiguous bytes" % meta_path.parent.name)
 
 
 def test_prompt_variants():
