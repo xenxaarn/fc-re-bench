@@ -131,6 +131,9 @@ def main():
                     help="stream model turns and tool calls to the terminal")
     ap.add_argument("--thinking", action="store_true",
                     help="enable model thinking blocks (slower, more tokens)")
+    ap.add_argument("--prompt-variant", choices=["neutral", "hints"],
+                    default=config.PROMPT_VARIANT,
+                    help="system prompt variant (default: neutral)")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--skip-preflight", action="store_true")
@@ -166,6 +169,7 @@ def main():
             challenge_dir, meta, mode=args.mode,
             max_steps=args.max_steps, client=client, vm_boot_s=boot_s,
             verbose=verbose, thinking=args.thinking,
+            prompt_variant=args.prompt_variant,
         )
         print(json.dumps(record, indent=2))
     finally:

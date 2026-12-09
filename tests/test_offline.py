@@ -95,6 +95,22 @@ def test_json_fallback():
     assert got == ("test_flag", {"candidate": "abc"}), got
 
 
+def test_prompt_variants():
+    from harness.prompts import system_prompt
+    neutral = system_prompt("neutral", "tools").lower()
+    neutral_raw = system_prompt("neutral", "raw-bash").lower()
+    hints = system_prompt("hints", "tools").lower()
+    hints_raw = system_prompt("hints", "raw-bash").lower()
+    for text in (neutral, neutral_raw):
+        assert "password" not in text
+        assert "correct!" not in text
+        text.format(tier=1, max_steps=8)
+    for text in (hints, hints_raw):
+        assert "password" in text
+        assert "correct!" in text
+        text.format(tier=1, max_steps=8)
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
