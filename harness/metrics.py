@@ -65,6 +65,9 @@ class RunLogger:
             label = f.get("name") or ", ".join(f.get("names") or [])
             print("\n[bad tool] %s (not allowed in %s mode)" % (
                 label, f.get("mode")), flush=True)
+        elif kind == "llm_retry":
+            print("\n[retry] HTTP %s, attempt %s, %.1fs" % (
+                f.get("status"), f.get("attempt"), f.get("delay_s")), flush=True)
         elif kind == "llm_error":
             print("\n[error] %s" % f.get("error"), flush=True)
         elif kind == "result":

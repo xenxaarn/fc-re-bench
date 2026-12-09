@@ -109,6 +109,25 @@ python3 -m harness.run_bench --model qwen17 --challenge t1_plaintext \
 `--start-server` launches `run_llm.sh` and stops it afterwards. `--list` shows
 challenges. `--keep-vm` retains the run directory and serial log.
 
+## Remote reference model
+
+The same harness can drive a remote OpenAI-compatible API as an upper-bound reference:
+
+```bash
+export OPENAI_API_KEY=...
+python3 -m harness.run_bench \
+  --remote-model gpt-4o-mini \
+  --server https://api.openai.com/v1 \
+  --api-key-env OPENAI_API_KEY \
+  --challenge t1_plaintext --mode tools
+```
+
+The key is read from the named environment variable and is never printed or
+logged. The client retries 429 and 5xx responses with backoff, respects
+`Retry-After` when present, and falls back to JSON actions if the remote
+template rejects tool schemas. Remote rows use `family=remote` and are a
+reference only, not part of the local model matrix.
+
 ## Watching the AI work
 
 `run_bench` streams when stdout is a terminal; add `--verbose` to force it. You

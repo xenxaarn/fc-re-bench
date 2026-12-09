@@ -1,7 +1,11 @@
 """Offline tests for the agent loop (no VM, no LLM). Run: python3 tests/test_offline.py"""
+import http.server
 import json
 import sys
+import threading
 from pathlib import Path
+
+import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -93,6 +97,90 @@ def test_json_fallback():
     got = agent.parse_json_action(
         'text ```json\n{"tool":"test_flag","arguments":{"candidate":"abc"}}\n```')
     assert got == ("test_flag", {"candidate": "abc"}), got
+
+
+class _RemoteHandler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        body = json.loads(self.rfile.read(length) or b"{}")
+        self.server.calls.append({
+            "path": self.path,
+            "headers": dict(self.headers),
+            "body": body,
+        })
+        status = self.server.status
+        if status == 429:
+            self.server.status = 200
+            self.send_response(429)
+            self.send_header("Retry-After", "0")
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+            return
+        if status == 401:
+            data = b'{"error":"unauthorized"}'
+            self.send_response(401)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        data = json.dumps({
+            "choices": [{"message": {"role": "assistant", "content": "ok"}}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1},
+        }).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+def _remote_server(status):
+    srv = http.server.HTTPServer(("127.0.0.1", 0), _RemoteHandler)
+    srv.calls = []
+    srv.status = status
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def test_remote_client_retries_and_auth():
+    srv = _remote_server(429)
+    try:
+        client = agent.LLMClient(
+            "http://127.0.0.1:%d/v1" % srv.server_address[1],
+            timeout=5, remote_model="test-model", api_key="secret",
+        )
+        msg, _ = client.chat([{"role": "user", "content": "hi"}], [])
+        assert msg["content"] == "ok"
+        assert len(srv.calls) == 2
+        assert srv.calls[0]["headers"].get("Authorization") == "Bearer secret"
+        assert srv.calls[0]["body"]["model"] == "test-model"
+        events = client.take_retry_events()
+        assert events and events[0]["status"] == 429
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_remote_client_no_key_leak():
+    srv = _remote_server(401)
+    try:
+        client = agent.LLMClient(
+            "http://127.0.0.1:%d/v1" % srv.server_address[1],
+            timeout=5, api_key="super-secret",
+        )
+        try:
+            client.chat([{"role": "user", "content": "hi"}], [])
+            raise AssertionError("expected an HTTP error")
+        except requests.HTTPError as exc:
+            assert "super-secret" not in str(exc)
+        assert len(srv.calls) == 1
+    finally:
+        srv.shutdown()
+        srv.server_close()
 
 
 def test_prompt_variants():

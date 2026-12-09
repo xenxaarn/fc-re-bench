@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 import time
 from collections import Counter
@@ -41,11 +42,37 @@ def raw_bash_solved(meta: dict, cmd: str, output: str) -> bool:
 
 class LLMClient:
     def __init__(self, base_url: str = "http://127.0.0.1:8080",
-                 timeout: float = 900.0, thinking: bool = False):
-        self.url = base_url.rstrip("/") + "/v1/chat/completions"
+                 timeout: float = 900.0, thinking: bool = False,
+                 remote_model: str = "", api_key: str = ""):
+        base = base_url.rstrip("/")
+        if base.endswith("/chat/completions"):
+            self.url = base
+        elif base.endswith("/v1"):
+            self.url = base + "/chat/completions"
+        else:
+            self.url = base + "/v1/chat/completions"
         self.timeout = timeout
         self.thinking = thinking
+        self.remote_model = remote_model
+        self.api_key = api_key
+        self.retry_events: list[dict] = []
         self.session = requests.Session()
+
+    def take_retry_events(self) -> list[dict]:
+        events = self.retry_events
+        self.retry_events = []
+        return events
+
+    def _headers(self) -> dict:
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        return headers
+
+    def _post(self, payload: dict):
+        return self.session.post(self.url, json=payload,
+                                 headers=self._headers(),
+                                 timeout=self.timeout)
 
     def chat(self, messages, tools, max_tokens: int = config.MAX_TOKENS_PER_TURN):
         payload = {
@@ -59,15 +86,42 @@ class LLMClient:
             "stream": False,
             "chat_template_kwargs": {"enable_thinking": self.thinking},
         }
-        r = self.session.post(self.url, json=payload, timeout=self.timeout)
-        if r.status_code == 400 and "tool" in r.text.lower():
-            # templates without tool support: fall back to JSON-action text
-            payload.pop("tools", None)
-            payload.pop("tool_choice", None)
-            r = self.session.post(self.url, json=payload, timeout=self.timeout)
-        r.raise_for_status()
-        data = r.json()
-        return data["choices"][0]["message"], data.get("usage") or {}
+        if self.remote_model:
+            payload["model"] = self.remote_model
+
+        fallback_done = False
+        for attempt in range(config.LLM_MAX_ATTEMPTS):
+            r = self._post(payload)
+            if (r.status_code == 400 and not fallback_done
+                    and "tools" in payload and "tool" in r.text.lower()):
+                # templates without tool support: fall back to JSON-action text
+                payload.pop("tools", None)
+                payload.pop("tool_choice", None)
+                fallback_done = True
+                r = self._post(payload)
+
+            if r.status_code == 429 or 500 <= r.status_code < 600:
+                if attempt == config.LLM_MAX_ATTEMPTS - 1:
+                    r.raise_for_status()
+                retry_after = r.headers.get("Retry-After", "")
+                if retry_after.isdigit():
+                    delay = min(config.LLM_RETRY_MAX_SLEEP, int(retry_after))
+                else:
+                    delay = min(config.LLM_RETRY_MAX_SLEEP,
+                                (2 ** attempt) + random.uniform(0, 0.5))
+                self.retry_events.append({
+                    "attempt": attempt + 1,
+                    "status": r.status_code,
+                    "delay_s": round(delay, 2),
+                })
+                time.sleep(delay)
+                continue
+
+            r.raise_for_status()
+            data = r.json()
+            return data["choices"][0]["message"], data.get("usage") or {}
+
+        raise RuntimeError("LLM request failed after retries")
 
 
 def _msg_size(m) -> int:
@@ -245,6 +299,8 @@ def run_agent(
                 error = "%s: %s" % (type(exc).__name__, exc)
                 logger.event("llm_error", step=steps, error=error)
                 break
+            for ev in getattr(client, "take_retry_events", lambda: [])():
+                logger.event("llm_retry", step=steps, **ev)
             tokens_in += int(usage.get("prompt_tokens") or 0)
             tokens_out += int(usage.get("completion_tokens") or 0)
 

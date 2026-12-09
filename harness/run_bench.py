@@ -62,7 +62,8 @@ def start_server(alias: str, port: int):
     return p
 
 
-def preflight(alias: str, challenge_dir: Path, vm_mem: int, server_url: str = ""):
+def preflight(alias: str, challenge_dir: Path, vm_mem: int,
+              server_url: str = "", remote_model: str = ""):
     problems = []
     if not config.FIRECRACKER.exists():
         problems.append("missing firecracker binary")
@@ -75,15 +76,17 @@ def preflight(alias: str, challenge_dir: Path, vm_mem: int, server_url: str = ""
     binary = challenge_dir / "challenge"
     if not binary.exists():
         problems.append("challenge not built: %s" % binary)
-    mp = config.model_path(alias)
-    if not mp.exists():
-        problems.append("model missing: %s" % mp)
-    elif mp.stat().st_size != config.MODELS[alias]["size"]:
-        problems.append("model incomplete: %s (%d/%d bytes)" % (
-            mp.name, mp.stat().st_size, config.MODELS[alias]["size"]))
+
+    if not remote_model:
+        mp = config.model_path(alias)
+        if not mp.exists():
+            problems.append("model missing: %s" % mp)
+        elif mp.stat().st_size != config.MODELS[alias]["size"]:
+            problems.append("model incomplete: %s (%d/%d bytes)" % (
+                mp.name, mp.stat().st_size, config.MODELS[alias]["size"]))
 
     server_up = False
-    if server_url:
+    if server_url and not remote_model:
         import requests
         try:
             server_up = requests.get(
@@ -94,7 +97,10 @@ def preflight(alias: str, challenge_dir: Path, vm_mem: int, server_url: str = ""
     with open("/proc/meminfo") as f:
         mem = {ln.split(":")[0]: int(ln.split()[1]) for ln in f if ":" in ln}
     avail_mib = mem["MemAvailable"] // 1024
-    if server_up:
+    if remote_model:
+        need = vm_mem + 900
+        why = "VM headroom (remote model)"
+    elif server_up:
         # weights + KV are already resident and excluded from MemAvailable;
         # only the guest plus headroom needs to fit from here.
         need = vm_mem + 900
@@ -112,8 +118,8 @@ def preflight(alias: str, challenge_dir: Path, vm_mem: int, server_url: str = ""
         for p in problems:
             print("  - " + p, file=sys.stderr)
         raise SystemExit(2)
-    print("preflight: ok (%d MiB available, server_up=%s, image=%s)" % (
-        avail_mib, server_up, config.ROOTFS_TAG))
+    print("preflight: ok (%d MiB available, server_up=%s, remote=%s, image=%s)" % (
+        avail_mib, server_up, bool(remote_model), config.ROOTFS_TAG))
 
 
 def main():
@@ -123,7 +129,12 @@ def main():
     ap.add_argument("--mode", default="tools", choices=["tools", "raw-bash"])
     ap.add_argument("--max-steps", type=int, default=config.MAX_STEPS)
     ap.add_argument("--vm-mem", type=int, default=config.VM_MEM_MIB)
-    ap.add_argument("--server", default="http://127.0.0.1:8080")
+    ap.add_argument("--server", default="http://127.0.0.1:8080",
+                    help="OpenAI-compatible base URL")
+    ap.add_argument("--remote-model", default="",
+                    help="model name for a remote OpenAI-compatible API")
+    ap.add_argument("--api-key-env", default="",
+                    help="environment variable holding the API key; never logged")
     ap.add_argument("--start-server", action="store_true")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--keep-vm", action="store_true")
@@ -145,8 +156,19 @@ def main():
 
     challenge_dir = find_challenge(args.challenge)
     meta = json.loads((challenge_dir / "meta.json").read_text())
+    if args.remote_model and args.start_server:
+        raise SystemExit("--start-server is only for local llama-server models")
+
+    api_key = ""
+    if args.api_key_env:
+        api_key = os.environ.get(args.api_key_env, "")
+        if not api_key:
+            raise SystemExit("environment variable %s is empty or unset"
+                             % args.api_key_env)
+
     if not args.skip_preflight:
-        preflight(args.model, challenge_dir, args.vm_mem, args.server)
+        preflight(args.model, challenge_dir, args.vm_mem, args.server,
+                  args.remote_model)
 
     server = None
     if args.start_server:
@@ -154,6 +176,13 @@ def main():
             raise SystemExit("port %d already in use" % args.port)
         server = start_server(args.model, args.port)
         wait_health(args.port)
+
+    if args.remote_model:
+        model_alias = args.remote_model
+        model_family = "remote"
+    else:
+        model_alias = args.model
+        model_family = config.MODELS[args.model]["family"]
 
     vm = MicroVM(challenge_dir, mem_mib=args.vm_mem)
     verbose = args.verbose or (sys.stdout.isatty() and not args.quiet)
@@ -163,9 +192,10 @@ def main():
         boot_s = time.time() - boot_started
         print("VM %s booted in %.1fs (mem=%d MiB)" % (vm.run_id, boot_s, args.vm_mem))
         print("serial log: %s" % vm.serial_log)
-        client = LLMClient(args.server, thinking=args.thinking)
+        client = LLMClient(args.server, thinking=args.thinking,
+                           remote_model=args.remote_model, api_key=api_key)
         record = run_agent(
-            vm, args.model, config.MODELS[args.model]["family"],
+            vm, model_alias, model_family,
             challenge_dir, meta, mode=args.mode,
             max_steps=args.max_steps, client=client, vm_boot_s=boot_s,
             verbose=verbose, thinking=args.thinking,

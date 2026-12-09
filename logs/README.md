@@ -18,4 +18,6 @@ vm_boot_s, error
 `thinking=1` means the model was asked to emit a reasoning block.
 `prompt_variant` is `neutral` or `hints`.
 
+Remote LLM retries are JSONL events with `kind: llm_retry`.
+
 `run_matrix.sh` also writes `llama-<model>.log` here.
